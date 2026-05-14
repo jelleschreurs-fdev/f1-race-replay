@@ -5,45 +5,41 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFont
+from src.gui.theme import F1_DARK
 
 
 class InsightsMenu(QMainWindow):
-    
+
     def __init__(self):
         super().__init__()
         self.setWindowTitle("F1 Insights")
-        self.setGeometry(50, 50, 300, 600)
-        
+        self.setGeometry(50, 50, 320, 620)
+        self.setStyleSheet(F1_DARK)
+
         # Keep references to opened windows
         self.opened_windows = []
-        
+
         self.setup_ui()
     
     def setup_ui(self):
-        # Central widget
         central_widget = QWidget()
         self.setCentralWidget(central_widget)
-        
-        # Main layout
+
         main_layout = QVBoxLayout(central_widget)
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.setSpacing(0)
-        
-        # Header
+
         header = self.create_header()
         main_layout.addWidget(header)
-        
-        # Scrollable content area
+
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
-        
+
         content_widget = QWidget()
         content_layout = QVBoxLayout(content_widget)
-        content_layout.setSpacing(2)
-        content_layout.setContentsMargins(10, 10, 10, 10)
-        
-        # Add insight categories
+        content_layout.setSpacing(4)
+        content_layout.setContentsMargins(12, 12, 12, 12)
 
         content_layout.addWidget(self.create_category_section(
             "Example Insights",
@@ -74,99 +70,109 @@ class InsightsMenu(QMainWindow):
                 ("Race Control Feed", "Live FIA flags, penalties, safety car and DRS status", self.launch_race_control_feed),
             ]
         ))
-        
+
         content_layout.addStretch()
-        
+
         scroll.setWidget(content_widget)
         main_layout.addWidget(scroll)
-        
-        # Footer
+
         footer = self.create_footer()
         main_layout.addWidget(footer)
     
     def create_header(self):
         header = QFrame()
         header.setFrameShape(QFrame.NoFrame)
-        
-        layout = QVBoxLayout(header)
-        
-        title = QLabel("🏎️ F1 Insights")
-        title.setFont(QFont("Arial", 24, QFont.Bold))
+        header.setStyleSheet("background-color: #111111; border-bottom: 1px solid #2a2a2a;")
+        header.setFixedHeight(64)
+
+        layout = QHBoxLayout(header)
+        layout.setContentsMargins(16, 0, 16, 0)
+
+        title = QLabel("F1 INSIGHTS")
+        title.setFont(QFont("Arial", 17, QFont.Bold))
+        title.setStyleSheet("color: #ffffff; letter-spacing: 3px; background: transparent;")
+
+        accent = QLabel("●")
+        accent.setStyleSheet("color: #e10600; font-size: 9px; background: transparent;")
+        accent.setFixedWidth(14)
+
         layout.addWidget(title)
-        
-        subtitle = QLabel("Launch telemetry insights and analysis tools")
-        subtitle.setFont(QFont("Arial", 11))
-        layout.addWidget(subtitle)
-        
+        layout.addWidget(accent)
+        layout.addStretch()
+
         return header
-    
+
     def create_footer(self):
         footer = QFrame()
         footer.setFrameShape(QFrame.NoFrame)
-        
+        footer.setStyleSheet("background-color: #111111; border-top: 1px solid #2a2a2a;")
+        footer.setFixedHeight(44)
+
         layout = QHBoxLayout(footer)
-        
-        info_label = QLabel("Requires telemetry stream enabled")
+        layout.setContentsMargins(12, 0, 12, 0)
+
+        info_label = QLabel("Requires telemetry stream")
         info_label.setFont(QFont("Arial", 10))
+        info_label.setStyleSheet("color: #555555; background: transparent;")
         layout.addWidget(info_label)
-        
+
         layout.addStretch()
-        
-        close_btn = QPushButton("Close Menu")
-        close_btn.setFixedWidth(100)
+
+        close_btn = QPushButton("Close")
+        close_btn.setFixedWidth(80)
+        close_btn.setFixedHeight(28)
         close_btn.clicked.connect(self.close)
         layout.addWidget(close_btn)
-        
+
         return footer
-    
+
     def create_category_section(self, category_name, insights):
         section = QFrame()
         section.setFrameShape(QFrame.NoFrame)
-        
+        section.setStyleSheet("background: transparent;")
+
         layout = QVBoxLayout(section)
         layout.setSpacing(4)
-        
-        # Category label
+        layout.setContentsMargins(0, 8, 0, 4)
+
         category_label = QLabel(category_name.upper())
-        category_label.setFont(QFont("Arial", 12, QFont.Bold))
+        category_label.setFont(QFont("Arial", 10, QFont.Bold))
+        category_label.setStyleSheet(
+            "color: #888888; letter-spacing: 2px; "
+            "border-bottom: 1px solid #2a2a2a; padding-bottom: 6px; background: transparent;"
+        )
         layout.addWidget(category_label)
-        
-        # Separator line
-        separator = QFrame()
-        separator.setFrameShape(QFrame.HLine)
-        layout.addWidget(separator)
-        
-        # Add insight buttons
+
         for name, description, callback in insights:
             btn = self.create_insight_button(name, description, callback)
             layout.addWidget(btn)
-        
+
         return section
-    
+
     def create_insight_button(self, name, description, callback):
         button = QPushButton()
         button.setCursor(Qt.PointingHandCursor)
-        
-        # Create button layout with name and description
+        button.setMinimumHeight(54)
+
         btn_layout = QVBoxLayout()
         btn_layout.setSpacing(2)
-        btn_layout.setContentsMargins(4, 4, 4, 4)
-        
+        btn_layout.setContentsMargins(8, 6, 8, 6)
+
         name_label = QLabel(name)
         name_label.setFont(QFont("Arial", 12, QFont.Bold))
-        
+        name_label.setStyleSheet("color: #ffffff; background: transparent;")
+
         desc_label = QLabel(description)
         desc_label.setFont(QFont("Arial", 10))
-        
+        desc_label.setStyleSheet("color: #888888; background: transparent;")
+        desc_label.setWordWrap(True)
+
         btn_layout.addWidget(name_label)
         btn_layout.addWidget(desc_label)
-        
+
         button.setLayout(btn_layout)
-        button.setMinimumHeight(50)
-        
-        # Connect callback
         button.clicked.connect(callback)
-        
+
         return button
     
     # Insight launch methods (placeholders for now)

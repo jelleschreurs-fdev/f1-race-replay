@@ -4,7 +4,7 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtWidgets import QProgressDialog
 from PySide6.QtCore import QThread, Signal, Qt, QTimer
-#from PySide6.QtGui import QPixmap, QFont
+from PySide6.QtGui import QFont
 import sys
 import os
 import subprocess
@@ -13,6 +13,7 @@ import uuid
 from datetime import datetime, timezone
 from src.f1_data import get_race_weekends_by_year, get_race_weekends_by_place, get_all_unique_race_names, load_session
 from src.gui.settings_dialog import SettingsDialog
+from src.gui.theme import F1_DARK
 from src.lib.season import get_season
 
 # Worker thread to fetch schedule without blocking UI
@@ -44,9 +45,10 @@ class RaceSelectionWindow(QMainWindow):
         self.loading_session = False
         self.selected_session_title = None
         self.current_year = get_season()
-        self.selected_year=self.current_year 
+        self.selected_year=self.current_year
 
         self.setWindowTitle("F1 Race Replay - Session Selection")
+        self.setStyleSheet(F1_DARK)
         self._setup_ui()
         self.resize(1000, 700)
         self.setMinimumSize(800, 600)
@@ -57,91 +59,118 @@ class RaceSelectionWindow(QMainWindow):
         self.setCentralWidget(central_widget)
 
         main_layout = QVBoxLayout()
+        main_layout.setContentsMargins(0, 0, 0, 0)
+        main_layout.setSpacing(0)
         central_widget.setLayout(main_layout)
 
-        # Header (title)
-        header_layout = QHBoxLayout()
-        header_label = QLabel("F1 Race Replay 🏎️")
-        font = header_label.font()
-        settings_btn = QPushButton("⚙ Settings")
+        # ── Header bar ──
+        header_bar = QWidget()
+        header_bar.setStyleSheet("background-color: #111111; border-bottom: 1px solid #2a2a2a;")
+        header_bar.setFixedHeight(56)
+        header_bar_layout = QHBoxLayout(header_bar)
+        header_bar_layout.setContentsMargins(16, 0, 16, 0)
+
+        header_label = QLabel("F1 RACE REPLAY")
+        header_font = QFont("Arial", 18, QFont.Bold)
+        header_label.setFont(header_font)
+        header_label.setStyleSheet("color: #ffffff; letter-spacing: 3px; background: transparent;")
+
+        accent_dot = QLabel("●")
+        accent_dot.setStyleSheet("color: #e10600; font-size: 10px; background: transparent;")
+        accent_dot.setFixedWidth(16)
+
+        settings_btn = QPushButton("⚙  Settings")
         settings_btn.setCursor(Qt.PointingHandCursor)
         settings_btn.setFixedHeight(32)
+        settings_btn.setFixedWidth(110)
         settings_btn.clicked.connect(self.open_settings)
-        font.setPointSize(18)
-        font.setBold(True)
-        header_label.setFont(font)
-        header_label.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
-        
-        header_layout.addWidget(header_label)
-        header_layout.addStretch()
-        header_layout.addWidget(settings_btn)
-        main_layout.addLayout(header_layout)
 
-        # Year selection
-        year_layout = QHBoxLayout()
-        year_label = QLabel("Select Year:")
+        header_bar_layout.addWidget(header_label)
+        header_bar_layout.addWidget(accent_dot)
+        header_bar_layout.addStretch()
+        header_bar_layout.addWidget(settings_btn)
+        main_layout.addWidget(header_bar)
+
+        # ── Filter bar ──
+        filter_bar = QWidget()
+        filter_bar.setStyleSheet("background-color: #0f0f0f; border-bottom: 1px solid #1e1e1e;")
+        filter_bar.setFixedHeight(48)
+        filter_layout = QHBoxLayout(filter_bar)
+        filter_layout.setContentsMargins(16, 0, 16, 0)
+        filter_layout.setSpacing(12)
+
+        year_label = QLabel("Year")
+        year_label.setStyleSheet("color: #888888; font-size: 11px; font-weight: bold; letter-spacing: 1px; background: transparent;")
         self.year_combo = QComboBox()
+        self.year_combo.setFixedWidth(110)
         self.year_combo.addItem("All Years")
-
         for year in range(2018, self.current_year + 1):
             self.year_combo.addItem(str(year))
-
         self.year_combo.setCurrentText(str(self.current_year))
         self.year_combo.currentTextChanged.connect(self.load_by_year)
 
-        year_layout.addWidget(year_label)
-        year_layout.addWidget(self.year_combo)
-        main_layout.addLayout(year_layout)
-
-        #Race Selection
-        place_layout=QHBoxLayout()
-        place_label=QLabel("Select Race:")
-        self.place_combo=QComboBox()
+        race_label = QLabel("Race")
+        race_label.setStyleSheet("color: #888888; font-size: 11px; font-weight: bold; letter-spacing: 1px; background: transparent;")
+        self.place_combo = QComboBox()
+        self.place_combo.setFixedWidth(200)
         self.place_combo.addItem("All Races")
         self.place_combo.addItems(get_all_unique_race_names())
         self.place_combo.currentTextChanged.connect(self.load_by_place)
 
+        filter_layout.addWidget(year_label)
+        filter_layout.addWidget(self.year_combo)
+        filter_layout.addSpacing(16)
+        filter_layout.addWidget(race_label)
+        filter_layout.addWidget(self.place_combo)
+        filter_layout.addStretch()
+        main_layout.addWidget(filter_bar)
 
-        place_layout.addWidget(place_label)
-        place_layout.addWidget(self.place_combo)
-        main_layout.addLayout(place_layout)
-
-        # Main content: left = schedule, right = session list
-        content_layout = QHBoxLayout()
+        # ── Main content area ──
+        content_wrapper = QWidget()
+        content_layout = QHBoxLayout(content_wrapper)
+        content_layout.setContentsMargins(0, 0, 0, 0)
+        content_layout.setSpacing(0)
 
         # Schedule tree (left)
         self.schedule_tree = QTreeWidget()
-        self.schedule_tree.setHeaderLabels(["Round", "Event", "Country", "Start Date"])
+        self.schedule_tree.setHeaderLabels(["Rnd", "Event", "Country", "Date"])
         self.schedule_tree.setRootIsDecorated(False)
+        self.schedule_tree.setAlternatingRowColors(True)
+        self.schedule_tree.setColumnWidth(0, 50)
+        self.schedule_tree.setColumnWidth(2, 160)
+        self.schedule_tree.setSortingEnabled(False)
         content_layout.addWidget(self.schedule_tree, 3)
-        self.schedule_tree.setColumnWidth(2, 180)
 
         # Session panel (right)
         self.session_panel = QWidget()
-        self.session_panel_layout = QVBoxLayout()
-        self.session_panel.setLayout(self.session_panel_layout)
+        self.session_panel.setStyleSheet("background-color: #111111; border-left: 1px solid #2a2a2a;")
+        self.session_panel.setFixedWidth(200)
+        self.session_panel_layout = QVBoxLayout(self.session_panel)
+        self.session_panel_layout.setContentsMargins(12, 16, 12, 16)
+        self.session_panel_layout.setSpacing(8)
         self.session_panel_layout.setAlignment(Qt.AlignTop)
-        header_lbl = QLabel("Sessions")
-        hdr_font = header_lbl.font()
-        hdr_font.setPointSize(14)
-        hdr_font.setBold(True)
-        header_lbl.setFont(hdr_font)
+
+        header_lbl = QLabel("SESSIONS")
+        header_lbl.setStyleSheet(
+            "color: #888888; font-size: 11px; font-weight: bold; "
+            "letter-spacing: 2px; border-bottom: 1px solid #2a2a2a; "
+            "padding-bottom: 8px; background: transparent;"
+        )
         self.session_panel_layout.addWidget(header_lbl)
 
-        # placeholder spacer
         self.session_list_container = QWidget()
-        self.session_list_layout = QVBoxLayout()
-        self.session_list_container.setLayout(self.session_list_layout)
+        self.session_list_container.setStyleSheet("background: transparent;")
+        self.session_list_layout = QVBoxLayout(self.session_list_container)
+        self.session_list_layout.setContentsMargins(0, 0, 0, 0)
+        self.session_list_layout.setSpacing(6)
         self.session_panel_layout.addWidget(self.session_list_container)
 
-        content_layout.addWidget(self.session_panel, 1)
-
-        main_layout.addLayout(content_layout)
+        content_layout.addWidget(self.session_panel)
+        main_layout.addWidget(content_wrapper, 1)
 
         # connect click handler
         self.schedule_tree.itemClicked.connect(self.on_race_clicked)
 
-        # Load initial schedule
         # hide sessions panel until a weekend is selected
         self.session_panel.hide()
         self.load_schedule(year=self.current_year)
@@ -235,12 +264,10 @@ class RaceSelectionWindow(QMainWindow):
 
     def on_race_clicked(self, item, column):
         ev = item.data(0, Qt.UserRole)
-        # ensure the sessions panel is visible when a race is selected
         try:
             self.session_panel.show()
         except Exception:
             pass
-        # determine sessions to show
         ev_type = (ev.get("type") or "").lower()
         sessions = ["Qualifying", "Race"]
         if "sprint" in ev_type:
@@ -273,13 +300,23 @@ class RaceSelectionWindow(QMainWindow):
                 available_sessions.append(s)
 
         if not available_sessions:
-            label = QLabel("Sessions not available")
+            label = QLabel("No sessions available yet")
             label.setAlignment(Qt.AlignCenter)
+            label.setStyleSheet("color: #555555; font-size: 12px; background: transparent;")
             self.session_list_layout.addWidget(label)
         else:
+            session_icons = {
+                "Race": "🏁",
+                "Qualifying": "⏱",
+                "Sprint": "⚡",
+                "Sprint Qualifying": "⏱",
+            }
             for s in sessions:
                 if s in available_sessions:
-                    btn = QPushButton(s)
+                    icon = session_icons.get(s, "▶")
+                    btn = QPushButton(f"{icon}  {s}")
+                    btn.setFixedHeight(38)
+                    btn.setCursor(Qt.PointingHandCursor)
                     btn.clicked.connect(
                         lambda _, sname=s, e=ev: self._on_session_button_clicked(e, sname)
                     )

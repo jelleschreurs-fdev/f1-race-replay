@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 )
 
 from src.lib.settings import get_settings
+from src.gui.theme import F1_DARK
 
 
 class SettingsDialog(QDialog):
@@ -27,6 +28,7 @@ class SettingsDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.settings = get_settings()
+        self.setStyleSheet(F1_DARK)
         self._setup_ui()
         self._load_current_settings()
 
@@ -60,7 +62,7 @@ class SettingsDialog(QDialog):
             "This is where FastF1 stores downloaded session data.\n"
             "Changing this location will not move existing cached data."
         )
-        cache_help.setStyleSheet("color: gray; font-size: 11px;")
+        cache_help.setStyleSheet("color: #555555; font-size: 11px;")
         cache_help.setWordWrap(True)
         cache_layout.addRow("", cache_help)
 
@@ -80,7 +82,7 @@ class SettingsDialog(QDialog):
             "This is where pre-processed telemetry data is stored.\n"
             "Helps speed up loading previously viewed sessions."
         )
-        computed_help.setStyleSheet("color: gray; font-size: 11px;")
+        computed_help.setStyleSheet("color: #555555; font-size: 11px;")
         computed_help.setWordWrap(True)
         cache_layout.addRow("", computed_help)
 
